@@ -1,7 +1,13 @@
-# WildAlaska — Oso
+# WildAlaska — Bear Rig
 
 Rig plantígrado y librería de locomoción para un oso, construidos íntegramente por script
 en Blender 5.2 LTS y verificados por medición, no a ojo.
+
+> **Este repo NO es el juego.** WildAlaska son dos cosas distintas con el mismo nombre:
+> el **juego** es un proyecto de Unreal Engine 5.8 en C++ (valle de Alaska generado por
+> código, con su propio `CLAUDE.md`), y vive en su propio repositorio. **Aquí solo está el
+> rig del oso**: el pipeline de Blender que produce el esqueleto, las marchas y el FBX que
+> el juego importa. La frontera entre ambos es ese FBX.
 
 **Repositorio de uso personal.** No es un producto distribuible.
 
