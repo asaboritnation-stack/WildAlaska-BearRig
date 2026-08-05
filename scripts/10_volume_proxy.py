@@ -137,6 +137,7 @@ def build():
 
 
 build()
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, "bear_locomotion.blend"))
+bpy.ops.wm.save_mainfile()   # guarda en el archivo abierto, sea cual sea
 print("[OK] guardado con el proxy de volumen")
+
 

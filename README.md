@@ -17,6 +17,7 @@ en Blender 5.2 LTS y verificados por medición, no a ojo.
 | Locomoción | ✅ caminar · trotar · galopar |
 | **Movimiento secundario de carne (jiggle)** | ✅ muelle amortiguado horneado en huesos |
 | **Proxy de volumen de pelaje** | ✅ silueta real con pelo, deformando con la animación |
+| **Adaptación procedural a terreno** | ✅ raycast por pisada, cuerpo sobre el polígono de apoyo |
 | Export a UE 5.8 | ✅ FBX con 3 takes, verificado por reimportación |
 | Piel deslizante (delta mush) | ❌ pendiente |
 | **Pelaje real (groom + simulación)** | ❌ pendiente — siguiente capa |
@@ -153,6 +154,51 @@ transmite el peso. Log completo en `verification/jiggle_verification.txt`.
 
 El horneado es **idempotente**: borra las curvas previas antes de medir, porque si
 no `frame_set` las restauraría y el muelle se acumularía sobre sí mismo.
+
+### Adaptación procedural a terreno
+
+`12_terrain_adapt.py` no reescribe el ciclo: le suma un delta. Cada pie se planta
+**una vez** por apoyo, en el punto donde el raycast toca el terreno, y se queda
+ahí. Raycastear cada frame y pegar el pie lo haría patinar en cuanto el terreno
+suba o baje bajo él. En vuelo la altura interpola entre el punto que abandona y
+el que va a pisar, y el pie rota para alinearse con la normal.
+
+El cuerpo sigue la media de apoyos, con cabeceo y alabeo según el desnivel
+delante-detrás e izquierda-derecha, más una **pasada iterativa de alivio**: mide
+cuánto se pasa cada pata del alcance de su cadena y baja el cuerpo exactamente
+eso. Bajar comprime las otras patas, y comprimir el IK sí sabe.
+
+| | Caminar | Trotar | Galopar |
+|---|---|---|---|
+| Patinaje del tobillo | 0,0 mm | 0,0 mm | 0,0 mm |
+| Alcance IK | 98,3% | 98,7% | 98,6% |
+| Separación pie-terreno (fase plana) | +16 a +49 mm | +8 a +51 mm | +7 a +47 mm |
+
+La referencia es +30,0 mm (el hueso de la punta va dentro de la carne). El ±20 mm
+de dispersión es el residuo de apoyar una planta rígida de 25–37 cm muestreando
+el terreno en un solo punto.
+
+**Errores encontrados y corregidos:**
+
+- `scene.ray_cast` traza contra **todo** lo que hay en la escena: desde arriba lo
+  primero que encontraba era el lomo del propio oso, y las pisadas salían a
+  +137 cm sobre un terreno que no pasa de +29. Hay que acotar al objeto terreno.
+- Tres discontinuidades en la marcha base, todas detectadas con el detector de
+  saltos por **segunda diferencia** (`check_pops.py`) y todas **preexistentes en
+  plano**, no causadas por el terreno:
+  - La curva de vuelo salía con `smoothstep`, de pendiente cero. Pero en apoyo el
+    pie está quieto en el mundo, así que su desplazamiento local avanza al ritmo
+    del cuerpo: al despegar adquiría de golpe toda la velocidad de avance.
+    Sustituida por una **Hermite con la pendiente del apoyo en ambos extremos**,
+    de modo que el pie sale y aterriza con velocidad relativa nula.
+  - El arco de vuelo usaba `sin(πu)^0.85`. Un exponente menor que 1 tiene
+    **pendiente infinita** en el origen: el pie despegaba con velocidad vertical
+    ilimitada. Ahora `sin²`, con pendiente nula en las dos costuras.
+  - La rampa de talón era lineal y el vuelo terminaba en −6° fijos mientras el
+    apoyo arrancaba en −`heel`. En galope, 3° de salto de posición.
+
+Resultado: de **15 saltos de 52 mm a 2 de 26 mm** en la caminata; trote y galope
+quedan **limpios** (el galope venía de 139 mm).
 
 ### Proxy de volumen de pelaje
 

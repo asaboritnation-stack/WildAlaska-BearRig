@@ -173,6 +173,7 @@ for a, n in ACTIONS.items():
 assign(arm, bpy.data.actions["OSO_Caminar"])
 bpy.context.scene.frame_start, bpy.context.scene.frame_end = 1, ACTIONS["OSO_Caminar"]
 bpy.ops.object.mode_set(mode='OBJECT')
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, "bear_locomotion.blend"))
+bpy.ops.wm.save_mainfile()   # guarda en el archivo abierto, sea cual sea
 print("[OK] jiggle horneado en las tres marchas")
+
 

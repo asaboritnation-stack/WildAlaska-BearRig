@@ -80,24 +80,47 @@ def gait_offset(t, cfg, stride, lift, is_rear):
     duty = cfg["duty"]
     half = stride * duty / 2.0
     t = t % 1.0
+    # La rodadura del pie es C1-continua en las dos costuras apoyo<->vuelo.
+    # Antes la rampa de talon era lineal (codo de velocidad al plantar y al
+    # llegar a plano) y el vuelo terminaba en -6 grados fijos mientras el apoyo
+    # arrancaba en -heel: en galope eso son 3 grados de salto de posicion.
+    # Medido: 139 mm de discontinuidad en la punta del pie.
+    heel = cfg["heel"]
+    toe = cfg["toe_off"]
     if t < duty:                                   # APOYO
         s = t / duty
         dy = -half + s * 2.0 * half
         arc = 0.0
         if s < 0.18:
-            pitch = -cfg["heel"] * (1.0 - s / 0.18)
+            pitch = -heel * (1.0 - smoothstep(s / 0.18))
         elif s > 0.72:
-            pitch = cfg["toe_off"] * smoothstep((s - 0.72) / 0.28)
+            pitch = toe * smoothstep((s - 0.72) / 0.28)
         else:
             pitch = 0.0
     else:                                          # VUELO
         u = (t - duty) / (1.0 - duty)
-        dy = half - smoothstep(u) * 2.0 * half
-        arc = lift * math.sin(math.pi * u) ** 0.85
-        if u < 0.45:
-            pitch = cfg["toe_off"] * (1.0 - u / 0.45) - 7.0 * (u / 0.45)
-        else:
-            pitch = -7.0 + 1.0 * ((u - 0.45) / 0.55)
+        # Hermite con pendiente igual a la del apoyo en AMBOS extremos.
+        # Con smoothstep la curva salia con pendiente cero, y como en apoyo el
+        # pie esta quieto en el mundo (su desplazamiento local avanza al ritmo
+        # del cuerpo), al despegar adquiria de golpe toda la velocidad de avance:
+        # un salto medido de 52 mm en la punta del pie. Igualar pendientes hace
+        # que el pie salga del suelo y aterrice con velocidad relativa nula.
+        m = stride * (1.0 - duty)
+        h00 = 2 * u ** 3 - 3 * u ** 2 + 1
+        h10 = u ** 3 - 2 * u ** 2 + u
+        h01 = -2 * u ** 3 + 3 * u ** 2
+        h11 = u ** 3 - u ** 2
+        dy = h00 * half + h01 * (-half) + (h10 + h11) * m
+        # sin^2 y no sin^0.85: un exponente menor que 1 tiene pendiente INFINITA
+        # en u=0, o sea que el pie despegaba con velocidad vertical ilimitada.
+        # sin^2 sube y baja con pendiente nula en las dos costuras.
+        arc = lift * math.sin(math.pi * u) ** 2
+        if u < 0.45:                               # relaja el despegue
+            a = smoothstep(u / 0.45)
+            pitch = toe * (1.0 - a) + (-0.6 * heel) * a
+        else:                                      # prepara el talon
+            a = smoothstep((u - 0.45) / 0.55)
+            pitch = (-0.6 * heel) * (1.0 - a) + (-heel) * a
 
     # La compensacion depende SOLO del angulo actual del pie, nunca de la fase.
     # Antes se aplicaba en apoyo y se reseteaba a 0 al entrar en vuelo, mientras

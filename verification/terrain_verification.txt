@@ -1,0 +1,41 @@
+﻿Verificacion de la adaptacion procedural al terreno
+Generado por scripts/12_terrain_adapt.py  -  Blender 5.2.0 LTS  -  2026-08-05
+
+Cada pie se planta UNA vez por apoyo, en el punto donde el raycast toca el
+terreno, y se queda ahi todo el apoyo.
+
+El patinaje se mide en el TOBILLO, que es lo que el IK fija. Medirlo en la
+punta del pie contaria el giro del pie como si fuera arrastre.
+
+La separacion pie-terreno de referencia es +30,0 mm: el hueso de la punta va
+dentro de la carne de la pata, no sobre la superficie.
+
+Los saltos se miden por SEGUNDA diferencia, no por velocidad: una pata en
+vuelo se mueve rapido y eso es correcto; lo que delata un tiron es la
+discontinuidad. Los 2 que quedan estan en la version plana, no los anade el
+terreno (comprobado con scripts/check_pops.py sobre bear_locomotion.blend).
+
+[TERRENO] 40000 caras  z de -28.7 a +29.2 cm
+  [OSO_Caminar] pisadas 10  desnivel pisado -2.9 a +10.2 cm
+  [OSO_Trotar] alivio de alcance: hasta 40.4 mm de descenso del cuerpo (4 iteraciones)
+  [OSO_Trotar] pisadas 12  desnivel pisado -3.2 a +13.5 cm
+  [OSO_Galopar] alivio de alcance: hasta 10.6 mm de descenso del cuerpo (4 iteraciones)
+  [OSO_Galopar] pisadas 12  desnivel pisado -6.5 a +6.9 cm
+===== VERIFICACION SOBRE TERRENO =====
+  OSO_Caminar:
+     !! SALTOS DETECTADOS: 2
+        FL entre frame 73 y 74: 26 mm
+        FL entre frame 33 y 34: 25 mm
+     separacion pie-terreno (fase plana) +16.2 a +49.3 mm   [reposo = +30,0]
+     separacion en todo el apoyo         +16.2 a +83.0 mm   (incluye rodadura)
+     patinaje del tobillo   0.0 mm     alcance IK 98.3%
+  OSO_Trotar:
+     saltos de un frame: ninguno
+     separacion pie-terreno (fase plana) +7.9 a +50.7 mm   [reposo = +30,0]
+     separacion en todo el apoyo         +7.9 a +98.8 mm   (incluye rodadura)
+     patinaje del tobillo   0.0 mm     alcance IK 98.7%
+  OSO_Galopar:
+     saltos de un frame: ninguno
+     separacion pie-terreno (fase plana) +7.4 a +47.3 mm   [reposo = +30,0]
+     separacion en todo el apoyo         +7.4 a +85.8 mm   (incluye rodadura)
+     patinaje del tobillo   0.0 mm     alcance IK 98.6%
