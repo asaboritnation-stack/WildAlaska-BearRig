@@ -1,0 +1,158 @@
+# WildAlaska — Oso
+
+Rig plantígrado y librería de locomoción para un oso, construidos íntegramente por script
+en Blender 5.2 LTS y verificados por medición, no a ojo.
+
+**Repositorio de uso personal.** No es un producto distribuible.
+
+---
+
+## Estado
+
+| Capa | Estado |
+|---|---|
+| Malla base | ✅ adquirida (proxy estilizado, ver *Limitaciones*) |
+| Esqueleto + IK | ✅ 38 huesos, 32 deformadores |
+| Skinning | ✅ pesos automáticos, armature antes del Subsurf |
+| Locomoción | ✅ caminar · trotar · galopar |
+| Export a UE 5.8 | ✅ FBX con 3 takes, verificado por reimportación |
+| Músculo / piel deslizante | ❌ pendiente |
+| **Pelaje (groom + simulación)** | ❌ pendiente — siguiente capa |
+| Cara (blend shapes) | ❌ pendiente |
+
+---
+
+## Qué hay aquí
+
+```
+assets/       bear_rigged.blend       malla + esqueleto + IK + skinning
+              bear_locomotion.blend   + las tres acciones
+              OSO_rig_locomocion.fbx  para UE 5.8
+scripts/      pipeline completo, numerado en orden de ejecución
+docs/         RIG.md            documentación técnica del rig
+              SPEC-grizzly.md   spec de compra del oso realista definitivo
+media/        overlays del esqueleto sobre la malla, contact sheets, playblasts
+verification/ salida de máquina de los scripts de verificación
+```
+
+### Pipeline
+
+```
+04_build_rig.py   esqueleto + IK + skinning        -> bear_rigged.blend
+05_tune_gaits.py  calibra zancadas y crea acciones -> bear_locomotion.blend
+06_playblast.py   playblasts Workbench (~47 s las tres)
+07_export_fbx.py  FBX para UE
+08_verify_fbx.py  reimporta el FBX y lo comprueba
+```
+
+Los `0x_` iniciales (`00`–`03`) son las herramientas de medición de la malla que se usaron
+para colocar los huesos sobre landmarks reales en vez de a ojo.
+
+`check_gaits.py` es el verificador: mide deslizamiento del pie apoyado, penetración del
+suelo y alcance del IK, frame a frame, para las tres marchas.
+
+---
+
+## Marchas
+
+| Acción | Frames | Zancada | Duty | Velocidad |
+|---|---|---|---|---|
+| `OSO_Caminar` | 80 (2×40) | 1,00 m | 0,60 | 0,75 m/s |
+| `OSO_Trotar` | 72 (3×24) | 1,30 m | 0,45 | 1,62 m/s |
+| `OSO_Galopar` | 54 (3×18) | 0,97 m | 0,32 | 1,62 m/s |
+
+Las zancadas **no son una elección estética**: están auto-calibradas por medición al
+alcance real de la cadena IK. `05_tune_gaits.py` barre zancadas hasta que ninguna pata
+supere el 99,5% de su cadena estando apoyada.
+
+---
+
+## Verificación
+
+Salida de máquina completa en `verification/gaits_verification.txt`. Resumen:
+
+| Métrica | Caminar | Trotar | Galopar |
+|---|---|---|---|
+| Frames con el IK en tope apoyando | **0** | **0** | **0** |
+| z mínimo del extremo del pie | +30,0 mm | +30,0 mm | +30,0 mm |
+| Deslizamiento en fase plana | 17,5 mm | 0,0 mm | 0,9 mm |
+
+`+30,0 mm` es exactamente la altura de reposo de la punta de la pata: no hay penetración
+del suelo en ningún frame.
+
+Los 17,5 mm de la caminata son mayores que los otros dos porque su `duty` de 0,60 hace que
+la ventana de muestreo alcance el arranque del despegue de dedos, que es rodadura legítima
+del pie, no arrastre. Con 0 frames en tope de IK, el pie no se despega en ningún momento.
+
+---
+
+## Las tres correcciones que costaron el rig
+
+Ninguna se ve en un render. Las tres salieron de medir.
+
+**1 · El pie arrastraba (126 mm).** Los huesos del pie colgaban de la cadena IK y heredaban
+la rotación que el solver imponía al antebrazo: giraban estando apoyados y arrastraban los
+dedos. Corregido con un *Copy Rotation en espacio de mundo* desde el control del pie, que
+por eso se construye con la misma orientación de reposo que `carpus`/`tarsus`.
+
+**2 · La pose de reposo no dejaba margen al IK.** La cadena delantera estaba al **94% de
+extensión en reposo**; cualquier subida del cuerpo sobreextendía y el pie se despegaba.
+Señal delatora: *reducir la zancada empeoraba el alcance*. Corregido desplazando codo y
+rodilla fuera de la línea articulación–pie, lo que alarga la cadena (679→725 mm delante,
+860→918 mm detrás) sin mover sus extremos.
+
+**3 · Los dedos atravesaban el suelo (−29 mm).** No era la fórmula sino una discontinuidad:
+al pasar de apoyo a vuelo se reseteaba la altura del tobillo mientras el pie seguía rotado
+en despegue. La penetración seguía exactamente al ángulo (−18/−24/−29 mm para 14°/20°/24°).
+Corregido haciendo que la compensación dependa sólo del ángulo actual del pie, nunca de la
+fase.
+
+Detalle completo en `docs/RIG.md`.
+
+---
+
+## Limitaciones conocidas
+
+- **La malla no es un oso realista.** Es un *Ursus americanus* estilizado: sin joroba
+  escapular, sin definición muscular, un solo set de texturas 2K. Funciona como **proxy de
+  rig**, no como asset héroe. La spec de compra del grizzly definitivo está en
+  `docs/SPEC-grizzly.md`.
+- **Asimetría de 3 mm** en la malla original (ojos en X −0,069 / +0,066). No se corrigió
+  porque los pesos automáticos se calculan por separado en cada lado.
+- **Sin músculo ni piel deslizante.** Skinning lineal directo.
+- **Sin pelaje.** Por diseño: el groom va después de aprobar la actuación corporal.
+- **Sin cara.** `jaw` y `ear_L/R` deforman, pero no hay blend shapes.
+- El galope no es más rápido que el trote porque este oso tiene las patas cortas para su
+  cuerpo. Con el grizzly definitivo habrá que volver a correr la calibración.
+
+---
+
+## Para auditar
+
+Puntos donde una segunda opinión aporta más:
+
+1. **Convención de fases de marcha.** `05_tune_gaits.py` usa `gait_offset(t - ph)`, de modo
+   que `ph` es el instante en que la pata planta. ¿Son correctas las secuencias declaradas
+   (lateral con sesgo de ambladura, trote diagonal, galope transverso)?
+2. **El criterio de alcance del IK.** Se exige ≤99,5% de la longitud de cadena estando
+   apoyado. ¿Es demasiado permisivo en el despegue, donde la pata sí se extiende del todo?
+3. **Las compensaciones `toe_lift` / `heel_lift`** están derivadas del brazo real del pie
+   asumiendo rotación pura sobre el tobillo. Revisar la geometría.
+4. **Skinning.** Son pesos automáticos sin retoque. Zonas críticas: axila, ingle, base del
+   cuello y la unión escápula–tórax.
+5. **La cadena alargada.** Codo y rodilla se movieron fuera de la línea natural para ganar
+   alcance. ¿Quedan dentro del volumen de la malla en todo el rango de movimiento?
+
+---
+
+## Entorno
+
+- Blender 5.2.0 LTS — `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`
+- Todo headless: `blender -b archivo.blend --python script.py --factory-startup`
+- Render en **CPU**: la máquina tiene una iGPU Radeon 840M con 411 MB de VRAM utilizable.
+  Los playblasts van en Workbench (160 frames en 25 s); Cycles cuesta 2,2 s/frame.
+
+Dos cambios de API de Blender 5.x que rompen scripts antiguos y que están sorteados en el
+código: `action.fcurves` ya no existe (las acciones usan slots/channelbags, y **asignar
+`.action` sin vincular `action_slot` deja la pose congelada sin dar error**), y la salida de
+vídeo exige `image_settings.media_type = 'VIDEO'` antes de poder poner `file_format = 'FFMPEG'`.

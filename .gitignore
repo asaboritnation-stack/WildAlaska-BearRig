@@ -1,0 +1,11 @@
+# Blender
+*.blend1
+*.blend2
+
+# Trabajo temporal
+_scratch/
+temp/
+
+# Sistema
+Thumbs.db
+desktop.ini

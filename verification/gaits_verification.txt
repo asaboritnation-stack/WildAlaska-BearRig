@@ -1,0 +1,31 @@
+﻿Verificacion automatica del rig y las marchas del oso
+Generado por scripts/check_gaits.py sobre assets/bear_locomotion.blend
+Blender 5.2.0 LTS - 2026-08-05
+
+LONGITUD DE CADENA IK
+  FL: 725 mm
+  BL: 918 mm
+================ OSO_Caminar ================
+  deslizamiento peor (fase plana)  =   17.5 mm
+  z minimo del extremo del pie     =  +30.0 mm
+  ALCANCE (distancia articulacion->objetivo vs cadena):
+    FL: max   696 mm / 725 mm =  96.0%   frames en tope apoyando:  0
+    FR: max   696 mm / 725 mm =  96.0%   frames en tope apoyando:  0
+    BL: max   855 mm / 918 mm =  93.2%   frames en tope apoyando:  0
+    BR: max   855 mm / 918 mm =  93.2%   frames en tope apoyando:  0
+================ OSO_Trotar ================
+  deslizamiento peor (fase plana)  =    0.0 mm
+  z minimo del extremo del pie     =  +30.0 mm
+  ALCANCE (distancia articulacion->objetivo vs cadena):
+    FL: max   705 mm / 725 mm =  97.2%   frames en tope apoyando:  0
+    FR: max   689 mm / 725 mm =  95.0%   frames en tope apoyando:  0
+    BL: max   855 mm / 918 mm =  93.2%   frames en tope apoyando:  0
+    BR: max   866 mm / 918 mm =  94.4%   frames en tope apoyando:  0
+================ OSO_Galopar ================
+  deslizamiento peor (fase plana)  =    0.9 mm
+  z minimo del extremo del pie     =  +30.0 mm
+  ALCANCE (distancia articulacion->objetivo vs cadena):
+    FL: max   660 mm / 725 mm =  91.1%   frames en tope apoyando:  0
+    FR: max   719 mm / 725 mm =  99.2%   frames en tope apoyando:  0
+    BL: max   845 mm / 918 mm =  92.0%   frames en tope apoyando:  0
+    BR: max   770 mm / 918 mm =  83.8%   frames en tope apoyando:  0
