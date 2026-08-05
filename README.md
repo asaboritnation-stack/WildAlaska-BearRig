@@ -12,12 +12,14 @@ en Blender 5.2 LTS y verificados por medición, no a ojo.
 | Capa | Estado |
 |---|---|
 | Malla base | ✅ adquirida (proxy estilizado, ver *Limitaciones*) |
-| Esqueleto + IK | ✅ 38 huesos, 32 deformadores |
+| Esqueleto + IK | ✅ 44 huesos, 38 deformadores |
 | Skinning | ✅ pesos automáticos, armature antes del Subsurf |
 | Locomoción | ✅ caminar · trotar · galopar |
+| **Movimiento secundario de carne (jiggle)** | ✅ muelle amortiguado horneado en huesos |
+| **Proxy de volumen de pelaje** | ✅ silueta real con pelo, deformando con la animación |
 | Export a UE 5.8 | ✅ FBX con 3 takes, verificado por reimportación |
-| Músculo / piel deslizante | ❌ pendiente |
-| **Pelaje (groom + simulación)** | ❌ pendiente — siguiente capa |
+| Piel deslizante (delta mush) | ❌ pendiente |
+| **Pelaje real (groom + simulación)** | ❌ pendiente — siguiente capa |
 | Cara (blend shapes) | ❌ pendiente |
 
 ---
@@ -38,12 +40,18 @@ verification/ salida de máquina de los scripts de verificación
 ### Pipeline
 
 ```
-04_build_rig.py   esqueleto + IK + skinning        -> bear_rigged.blend
-05_tune_gaits.py  calibra zancadas y crea acciones -> bear_locomotion.blend
-06_playblast.py   playblasts Workbench (~47 s las tres)
-07_export_fbx.py  FBX para UE
-08_verify_fbx.py  reimporta el FBX y lo comprueba
+04_build_rig.py     esqueleto + IK + jiggle + skinning -> bear_rigged.blend
+05_tune_gaits.py    calibra zancadas y crea acciones   -> bear_locomotion.blend
+09_bake_jiggle.py   hornea el muelle de la carne
+10_volume_proxy.py  construye FUR_VOLUME
+06_playblast.py     playblasts Workbench (~75 s las tres)
+11_render_volume.py comparativa piel desnuda vs volumen con pelo
+07_export_fbx.py    FBX para UE
+08_verify_fbx.py    reimporta el FBX y lo comprueba
 ```
+
+El orden importa: `09` y `10` van **después** de `05`, porque `05` recrea las
+acciones desde cero.
 
 Los `0x_` iniciales (`00`–`03`) son las herramientas de medición de la malla que se usaron
 para colocar los huesos sobre landmarks reales en vez de a ojo.
@@ -108,6 +116,58 @@ Corregido haciendo que la compensación dependa sólo del ángulo actual del pie
 fase.
 
 Detalle completo en `docs/RIG.md`.
+
+---
+
+## Capas sobre el cuerpo
+
+### Jiggle — movimiento secundario de carne
+
+Seis huesos hoja dentro de la carne (`jiggle_belly`, `jiggle_brisket`,
+`jiggle_jowl_L/R`, `jiggle_thigh_L/R`). Su desplazamiento se hornea como muelle
+amortiguado que persigue con retardo la posición que tendrían si fueran rígidos.
+
+**En huesos y no en soft body a propósito**: así viaja por FBX a UE. Una
+simulación de tejido exigiría caché de vértices.
+
+Dos cosas hubo que corregir, ambas visibles solo en los números:
+
+- **El muelle corría en espacio de mundo**, así que avanzar a velocidad constante
+  producía un retardo permanente de 28 mm. Falso: la carne se retrasa por
+  **aceleración**, no por trasladarse. Ahora el muelle corre en el marco que viaja
+  con el animal, descontando el avance del `root`.
+- **Resonancia.** Con `k=140` el vientre tenía frecuencia natural 1,88 Hz, casi
+  exactamente la del galope (1,67 Hz). La amplitud se disparaba y el recorte la
+  dejaba pegada al tope todo el ciclo, que lee como rígido, no como carne. Rigidez
+  más alta lo saca de resonancia y además es lo físico: la grasa no es tan elástica.
+
+Amplitud máxima medida del vientre — la escala con la marcha es el objetivo:
+
+| | Caminar | Trotar | Galopar |
+|---|---|---|---|
+| `jiggle_belly` | 3,9 mm | 28,4 mm | 75,0 mm |
+
+Que la caminata apenas mueva la carne es correcto, no un defecto: un oso andando
+tranquilo no tiene el vientre oscilando. El contraste con el galope es lo que
+transmite el peso. Log completo en `verification/jiggle_verification.txt`.
+
+El horneado es **idempotente**: borra las curvas previas antes de medir, porque si
+no `frame_set` las restauraría y el muelle se acumularía sobre sí mismo.
+
+### Proxy de volumen de pelaje
+
+`FUR_VOLUME` es una malla desplazada según la longitud de pelo por zona
+(16–125 mm, media 42 mm), que representa la **silueta real** que tendrá el oso con
+pelaje. Deforma con el mismo armature y los mismos pesos, así que sigue la
+animación.
+
+Existe porque la actuación debe planificarse sobre el volumen con pelo, no sobre
+la piel desnuda: sin él se calculan contactos y siluetas que el pelaje después
+contradice. Viene con `hide_render = True`; enciéndelo para ver la silueta.
+Comparativa en `media/volume/comparativa.png`.
+
+Las orejas llevan amortiguación aparte: con la longitud del lomo (123 mm) sus dos
+caras se cruzaban y la oreja se invertía.
 
 ---
 

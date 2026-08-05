@@ -33,6 +33,15 @@ B["tail_02"]  = ((0, 0.84, 1.02), (0, 0.88, 0.97), "tail_01",  True,  True)
 
 L["ear"] = ((0.15,-0.96, 1.05), (0.22,-0.93, 1.18), "head", False, True)
 
+# --- masas blandas (jiggle) ---
+# Huesos hoja dentro de la carne. No los mueve el animador: su desplazamiento
+# se hornea como muelle amortiguado que persigue a su padre (10_bake_jiggle.py).
+# En huesos y no en soft body porque asi viaja por FBX a UE.
+B["jiggle_belly"]   = ((0,-0.06, 0.58), (0,-0.06, 0.45), "spine_03", False, True)
+B["jiggle_brisket"] = ((0,-0.58, 0.72), (0,-0.58, 0.61), "chest",    False, True)
+L["jiggle_jowl"]    = ((0.085,-1.04, 0.79), (0.105,-1.12, 0.73), "head",   False, True)
+L["jiggle_thigh"]   = ((0.26, 0.50, 0.76), (0.29, 0.56, 0.64),   "pelvis", False, True)
+
 # --- pata delantera (plantigrada) ---
 # Codo desplazado hacia atras respecto a la linea hombro->carpo: alarga la
 # cadena a 725 mm sin mover sus extremos. Con el codo en -0.31/0.47 la cadena
