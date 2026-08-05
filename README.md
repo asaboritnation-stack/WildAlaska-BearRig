@@ -25,7 +25,7 @@ en Blender 5.2 LTS y verificados por medición, no a ojo.
 | **Proxy de volumen de pelaje** | ✅ silueta real con pelo, deformando con la animación |
 | **Adaptación procedural a terreno** | ✅ raycast por pisada, cuerpo sobre el polígono de apoyo |
 | Export a UE 5.8 | ✅ FBX con 3 takes, verificado por reimportación |
-| Piel deslizante (delta mush) | ❌ pendiente |
+| Piel deslizante | ⚠️ investigada y **descartada** — ver abajo |
 | **Pelaje real (groom + simulación)** | ❌ pendiente — siguiente capa |
 | Cara (blend shapes) | ❌ pendiente |
 
@@ -205,6 +205,45 @@ el terreno en un solo punto.
 
 Resultado: de **15 saltos de 52 mm a 2 de 26 mm** en la caminata; trote y galope
 quedan **limpios** (el galope venía de 139 mm).
+
+### Piel deslizante — investigada y descartada
+
+Se probaron tres hipótesis. **Las tres se midieron y ninguna mejoró nada.** Queda
+escrito para que nadie las repita.
+
+**1 · Delta mush (Corrective Smooth).** Añadido tras el Armature y antes del
+Subsurf, factor 0,55, 12 iteraciones. Empeoró la métrica (peor compresión de cara
+del 34% al 0,7% en la caminata) y, mirando los renders con cavity, **ondulaba el
+lomo y la grupa**: bultos que no existen sin él. Suaviza un cage de 5.270 caras
+que luego subdivide el Subsurf, y las dos operaciones pelean. Eliminado.
+
+De paso corrigió mi diagnóstico: la "compresión de cara" que medía era **plegado
+legítimo de piel**, no colapso de skinning. La deformación base está sana.
+
+**2 · Reducir el peso de la escápula** (para que la piel la siga menos).
+Medido en el marco del tórax —no del `root`, donde el movimiento común del cuerpo
+tapa por completo el diferencial—:
+
+| | Recorrido del hueso | Recorrido de la piel | Ratio |
+|---|---|---|---|
+| Antes | 154,6 mm | 15,4 mm | 10% |
+| Con peso reducido a 0,55 | 154,6 mm | 14,3 mm | 9% |
+
+**La piel ya deslizaba.** Los pesos automáticos dan a la escápula una influencia
+mínima en la superficie porque el hueso está hundido en el cuerpo.
+
+**3 · Aumentar el peso de la escápula** (para que la paletilla se marque, que era
+el problema real que destapó la medición anterior). Con factor ×2,6 y ×4,0:
+15,4 → 15,5 → 15,4 mm. Nada.
+
+La razón es geométrica: los 133 vértices con peso de escápula se reparten a lo
+largo del hueso y la mayoría caen cerca de su **cabeza, que es el pivote**. Ahí una
+rotación no desplaza casi nada, por mucho peso que se le asigne.
+
+**Conclusión accionable:** hacer que la paletilla se marque bajo el cuero exige
+**extender la región de influencia** de la escápula hacia arriba, sobre el borde
+dorsal — pintado de pesos por zona, no rebalanceo de los existentes. Es un trabajo
+dirigido que merece la pena hacer sobre el grizzly definitivo, no sobre un proxy.
 
 ### Proxy de volumen de pelaje
 

@@ -39,6 +39,10 @@ def fur_length(co):
 def build():
     src = bpy.data.objects["black_bear"]
 
+    # Idempotencia: sin esto, reejecutar deja FUR_VOLUME.001, .002...
+    for o in [o for o in bpy.data.objects if o.name.startswith("FUR_VOLUME")]:
+        bpy.data.objects.remove(o, do_unlink=True)
+
     bm = bmesh.new()
     bm.from_mesh(src.data)
     bm.verts.ensure_lookup_table()
